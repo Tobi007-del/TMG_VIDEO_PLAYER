@@ -40,14 +40,13 @@ export async function clearFiles(skipPrompt = false) {
 export async function restoreSession(session, handles = session.handles, state = !nums.files ? Memory.getState() : session.state, files = [], sureHandles = []) {
   (stoast.info(`${nums.files ? "Combining your sessions" : "Restoring your session"} now`, { id: "session", icon: true, actions: false }), await tmg.utils.deepBreath());
   for (const handle of handles) {
-    const name = `${handle.name} ${handle.kind === "file" ? "" : "folder"}`;
+    const name = `${handle.name}${handle.kind === "file" ? "" : " folder"}`;
     try {
-      const resp = await new Promise(async (res, rej) => {
-        if ((await handle.queryPermission({ mode: "read" })) === "granted") return res("User not needed");
-        (function request() {
-          stoast.info(`We need permission to restore ${name}`, { id: "session", actions: { OK: async () => ((await handle.requestPermission({ mode: "read" })) === "granted" ? res() : stoast.warn(`Grant permissions to restore ${handle.name}`, { id: "session", actions: { Retry: request, Skip: () => rej("User denied") } })), DENY: () => rej("User denied") } });
-        })();
-      });
+      const exec = (res, rej) => {
+        const request = () => handle.requestPermission({ mode: "read" }).then((p) => (p === "granted" ? res() : stoast.warn(`Grant permissions to restore ${handle.name}`, { id: "session", actions: { Retry: request, Skip: () => rej("User denied") } })), rej);
+        stoast.info(`We need permission to restore ${name}`, { id: "session", actions: { OK: request, DENY: () => rej("User denied") } });
+      };
+      const resp = (await handle.queryPermission({ mode: "read" })) === "granted" ? "User not needed" : await new Promise(exec);
       const file = handle.kind === "file" ? await handle.getFile() : await getHandlesFiles([handle]);
       Array.isArray(file) ? files.push(...file.filter((file) => file.type.match(/^(video|audio)\//))) : files.push(file);
       sureHandles.push(handle);
