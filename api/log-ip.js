@@ -23,9 +23,9 @@ export default async function handler(req) {
 
     if (sbUrl && sbKey)
       tasks.push(
-        fetch(body.isNew ? `${sbUrl}/rest/v1/visitors?on_conflict=visitor_id` : `${sbUrl}/rest/v1/visitors?visitor_id=eq.${payload.visitor_id}`, {
-          method: body.isNew ? "POST" : "PATCH",
-          headers: { "Content-Type": "application/json", apikey: sbKey, Authorization: `Bearer ${sbKey}`, Prefer: body.isNew ? "resolution=merge-duplicates" : "return=minimal" },
+        fetch(`${sbUrl}/rest/v1/visitors?on_conflict=visitor_id`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", apikey: sbKey, Authorization: `Bearer ${sbKey}`, Prefer: "resolution=merge-duplicates,return=minimal" },
           body: JSON.stringify(payload),
         })
           .then((r) => console.log(`[SUPABASE] ${r.ok ? "Success" : "Failed"}: ${r.status}`))
