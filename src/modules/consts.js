@@ -9,7 +9,7 @@ tmg.consts.CONFIG_BUILD.actions.blacklist.push(/_renderedLi/);
 window._lsik = "TVP_visitor_info";
 window._lsvk = "TVP_settings_version";
 window._lssk ||= "TVP_last_session_state";
-window.SV = 20;
+window.SV = 21;
 window.VI = JSON.parse(localStorage[_lsik] || `{"visitorId":"${crypto?.randomUUID?.() || tmg.utils.uid()}","visitCount":0}`);
 window.MP = window.MC = null;
 window.canSession = "launchQueue" in window || "showOpenFilePicker" in window || "showDirectoryPicker" in window || "getAsFileSystemHandle" in DataTransferItem.prototype;
@@ -32,15 +32,14 @@ export const nums = reactive({ bytes: 0, files: 0, time: 0 }),
         profile: "https://github.com/Tobi007-del/tmg-media-player",
       },
     },
+    "settings.playbackRate.max": 8,
     "settings.captions.font.size.value": 200,
     "settings.captions.font.weight.value": 700,
     "settings.captions.background.opacity.value": 0,
     "settings.captions.characterEdgeStyle.value": "drop-shadow",
-    "settings.overlay.behavior.value": "auto",
-    "settings.keys.showOverlay": false,
-    "settings.controlPanel.progressBar": true,
     "settings.css.syncWithMedia.brandColor": true,
-    "settings.frame.main.usePoster": false,
+    "settings.controlPanel.progressBar": true,
+    "settings.keys.showOverlay": false,
     "settings.voice.ai": {
       "persona.model": "gemini-3.5-flash-lite",
       apiKey: import.meta.env.GEMINI_API_KEY || "",
@@ -52,7 +51,7 @@ export const nums = reactive({ bytes: 0, files: 0, time: 0 }),
       strict: true,
       beforeHydrate: (p) => (p.config && (delete p.config.playlist, delete p.config.light), p.media?.settings && delete p.media.settings.metadata, p.media?.state && delete p.media.state.paused),
     },
-    "settings.persist.blacklist.media": ["state.src", "state.sources", "state.srcObject", "state.tracks", "state.poster", "state.fullscreen", "state.pictureInPicture"],
+    "settings.persist.blacklist.media": ["state.src", "state.sources", "state.srcObject", "state.tracks", "state.poster"],
     plugBlacklist: [],
     cloneOnDetach: true,
   };

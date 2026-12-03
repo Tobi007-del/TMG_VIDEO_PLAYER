@@ -21,7 +21,7 @@ export async function deploySubs(files, thumbnail) {
     tmg.utils.getExtension(name) === "srt" && (txt = tmg.utils.srtToVtt(txt));
     const data = { buffer: new TextEncoder().encode(txt), lang: getSubLang(name, thumbnail.ffName) },
       { buffer, srclang = "", label = "" } = getSubMeta(data);
-    subs.push(data), tracks.push({ id: `${id}_${i}`, kind: "captions", label, srclang, src: URL.createObjectURL(new Blob([buffer], { type: "text/vtt" })), default: i === 0 });
+    (subs.push(data), tracks.push({ id: `${id}_${i}`, kind: "captions", label, srclang, src: URL.createObjectURL(new Blob([buffer], { type: "text/vtt" })), default: i === 0 }));
   }
   silence(() => {
     plItem.media.intent.tracks = [...plItem.media.intent.tracks.filter((t) => t.kind !== "captions"), ...tracks];
@@ -48,7 +48,7 @@ export async function deployTracks(file, thumbnail, autocancel = !tmg.utils.isDe
       chapBuffer && item.media.intent.tracks.push({ id: id + "_chap", kind: "chapters", label: "Chapters", srclang: "en", src: URL.createObjectURL(new Blob([chapBuffer], { type: "text/vtt" })) });
       MC?.plug("playlist").item?.media.settings.metadata.id === item.media.settings.metadata.id && (MC.media.intent.tracks = item.media.intent.tracks);
     });
-    if (subBuffer) return console.log(`✨TVP IDB Vault Hit: Tracks restored for ${id}`), thumbnail.setAttribute("data-caption-state", "filled");
+    if (subBuffer) return (console.log(`✨TVP IDB Vault Hit: Tracks restored for ${id}`), thumbnail.setAttribute("data-caption-state", "filled"));
   }
   // 2. THE FACTORY (FFmpeg Processing)
   const target = file || item.media.intent.src;
@@ -79,7 +79,7 @@ export async function deployTracks(file, thumbnail, autocancel = !tmg.utils.isDe
     () => thumbnail.setAttribute("data-caption-state", "loading")
   );
   if (res.cancelled || !res.success) return thumbnail.setAttribute("data-caption-state", "empty");
-  subs.length && (await DB.set(id, subs, "subtitles")), chap && (await DB.set(id + "_chap", chap, "chapters"));
+  (subs.length && (await DB.set(id, subs, "subtitles")), chap && (await DB.set(id + "_chap", chap, "chapters")));
   thumbnail.setAttribute("data-caption-state", subs.length ? "filled" : "empty");
 }
 
@@ -120,7 +120,7 @@ export async function extractTracks(file, id, onProgress) {
     }
     return { success: true };
   } catch (err) {
-    return console.error("❌ TVP tracks extraction failed:", err), { success: false, error: err.toString() };
+    return (console.error("❌ TVP tracks extraction failed:", err), { success: false, error: err.toString() });
   } finally {
     try {
       ffmpeg.FS("unlink", inputName);
@@ -135,7 +135,7 @@ export async function extractTracks(file, id, onProgress) {
 export const primaryLang = "eng",
   langNames = new Intl.DisplayNames(["en"], { type: "language" }),
   langMap = new Map();
-for (let i = 0; i < 26; i++) for (let j = 0, c, n; j < 26; j++) (c = String.fromCharCode(97 + i, 97 + j)), (n = langNames.of(c)) !== c && (langMap.set(c, c), langMap.set(n.toLowerCase(), c));
+for (let i = 0; i < 26; i++) for (let j = 0, c, n; j < 26; j++) ((c = String.fromCharCode(97 + i, 97 + j)), (n = langNames.of(c)) !== c && (langMap.set(c, c), langMap.set(n.toLowerCase(), c)));
 
 export function metadataToVTT(metaText) {
   const blocks = metaText.split("[CHAPTER]");
@@ -186,7 +186,7 @@ const isTag = (t) => /^(forced|sdh|cc)$/.test(t) || langMap.has(t) || (t.length 
     return new Set(toks);
   };
 
-export function matchSubsToThumbnails(subFiles, thumbnails, map = new Map()) {
+export function matchSubsToMedia(subFiles, thumbnails, map = new Map()) {
   for (const s of subFiles) {
     let best = null,
       maxJ = 0,

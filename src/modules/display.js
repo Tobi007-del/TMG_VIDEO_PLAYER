@@ -32,7 +32,7 @@ export function errorUI(error) {
   fileList.innerHTML = `<p id="no-files-text">${error}!</p>`;
 }
 
-export function dispatchPlayerReadyToast(hour = new Date().getHours()) {
+export function dispatchReadyToast(hour = new Date().getHours()) {
   if (!nums.files) return;
   const timeLines = readyLines[hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 17 ? "afternoon" : hour >= 17 && hour < 21 ? "evening" : "night"] || [],
     combined = [...timeLines, ...readyLines.default, ...timeLines],

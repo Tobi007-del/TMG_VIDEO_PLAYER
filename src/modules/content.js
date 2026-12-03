@@ -4,9 +4,9 @@ import * as tmg from "tmg-media-player/super";
 import { silence } from "sia-reactor/modules";
 import { setPath } from "sia-reactor/utils";
 import { fileList, contentLines, containers, clearSettingsButton, nums, deletedHandles, scroller, stoast, queue, defaults } from "./consts";
-import { deployTracks, deploySubs, matchSubsToThumbnails } from "./deploy";
+import { deployTracks, deploySubs, matchSubsToMedia } from "./deploy";
 import { getHandlesFiles } from "./handles";
-import { initUI, defaultUI, readyUI, errorUI, dispatchPlayerReadyToast, teachColorBasics, playlistSort } from "./display";
+import { initUI, defaultUI, readyUI, errorUI, dispatchReadyToast, teachColorBasics, playlistSort } from "./display";
 
 export async function clearSettings(prompt = false) {
   const ok = prompt && (await confirm("Are you sure you want to clear your settings?", { title: "Clear Settings", confirmText: "Clear" }));
@@ -154,22 +154,21 @@ export async function handleFiles(files, restored = null, handles = null, subFil
         video.addEventListener(
           "tmginit",
           () => {
-            const mc = (MC = MP.ctlr);
-            mc.media.once("status.loadedMetadata", () => (setTimeout(dispatchPlayerReadyToast, 500), setTimeout(teachColorBasics, 3000)));
-            mc.media.on("state.currentTime", ({ value }) => value > 3 && mc.config.light.disabled && containers[mc.media.state.currentItem]?.style.setProperty("--video-progress-position", tmg.utils.getMediaProgress(mc.media)));
-            mc.media.on("state.paused", ({ value }) => containers[mc.media.state.currentItem]?.classList.toggle("paused", value));
-            mc.media.on("state.currentItem", ({ value }) => mc.config.light.disabled && Array.prototype.forEach.call(contentLines, (line, i) => line.classList.toggle("playing", i === value)));
+            (window.MC = MP.ctlr).media.once("status.loadedMetadata", () => (setTimeout(dispatchReadyToast, 500), setTimeout(teachColorBasics, 3000)));
+            MC.media.on("state.currentTime", ({ value }) => value > 3 && MC.config.light.disabled && containers[MC.media.state.currentItem]?.style.setProperty("--video-progress-position", tmg.utils.getMediaProgress(MC.media)));
+            MC.media.on("state.paused", ({ value }) => containers[MC.media.state.currentItem]?.classList.toggle("paused", value));
+            MC.media.on("state.currentItem", ({ value }) => MC.config.light.disabled && Array.prototype.forEach.call(contentLines, (line, i) => line.classList.toggle("playing", i === value)));
             (readyUI(), setUpList());
           },
           { once: true }
         );
-        const newMP = new tmg.Player({ ...defaults, "light.disabled": restored?.config.light.disabled ?? false, "playlist.content": content, "media.intent.src": restored ? content.find((item) => item.media.settings.metadata.id === restored.media.settings.metadata.id)?.media.intent.src : undefined, "media.intent.paused": restored?.media.state.paused ?? true });
-        ((window.MP = newMP), (window.MC = newMP.ctlr), newMP.attach(video));
+        const newMP = new tmg.Player({ ...defaults, light: restored?.config.light ?? { disabled: false }, "playlist.content": content, "media.intent.src": restored ? content.find((item) => item.media.settings.metadata.id === restored.media.settings.metadata.id)?.media.intent.src : undefined, "media.intent.paused": restored?.media.state.paused ?? true });
+        (window.MP = newMP).attach(video);
       } else MC.config.playlist.content = [...(MC.config.playlist.content || []), ...content];
     };
     if (nums.files || remoteItems.length) {
       (deployVideos(files), await tmg.utils.deepBreath());
-      const subMap = subFiles.length ? (files.length === 1 ? new Map([[thumbnails[0], subFiles]]) : matchSubsToThumbnails(subFiles, thumbnails)) : null;
+      const subMap = subFiles.length ? (files.length === 1 ? new Map([[thumbnails[0], subFiles]]) : matchSubsToMedia(subFiles, thumbnails)) : null;
       await Promise.all(thumbnails.map(async (t, i, _, m = subMap?.get(t)) => t && (m?.length ? await deploySubs(m, t) : await deployTracks(i < files.length ? files[i] : t.getPlItem()?.media.intent.src, t, undefined))));
     }
     if (!nums.files && !MC?.config.playlist.content?.length) return defaultUI();
