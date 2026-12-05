@@ -1,7 +1,5 @@
-const { app, BrowserWindow, session } = require("electron"),
+const { app, BrowserWindow } = require("electron"),
   path = require("path");
-
-app.commandLine.appendSwitch("enable-features", "SharedArrayBuffer");
 
 function createWindow() {
   const isDev = process.argv.includes("--dev"),
@@ -19,12 +17,6 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  session.defaultSession.webRequest.onHeadersReceived((details, callback) =>
-    callback({
-      responseHeaders: { ...details.responseHeaders, "Cross-Origin-Embedder-Policy": ["credentialless"], "Cross-Origin-Opener-Policy": ["same-origin"] },
-    })
-  );
-
   createWindow();
   app.on("activate", () => !BrowserWindow.getAllWindows().length && createWindow());
 });

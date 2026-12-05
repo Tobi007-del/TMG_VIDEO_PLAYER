@@ -31,8 +31,6 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
 })();
 
 (async function registerServiceWorker() {
-  if (tmg.utils.isDef(SharedArrayBuffer)) console.log("✅ TVP isolation active: SharedArrayBuffer is ready for FFmpeg.");
-  else console.warn("⚠️ TVP isolation failed: FFmpeg might not work.");
   if (location.protocol === "file:") return;
   if (!("serviceWorker" in navigator)) return toast.warn("Offline support is currently unavailable");
   try {

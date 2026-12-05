@@ -1,9 +1,9 @@
 import * as tmg from "tmg-media-player/super";
 import { silence } from "sia-reactor/modules";
+import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { queue } from "./consts";
 
-const { createFFmpeg, fetchFile } = FFmpeg;
-window.ffmpeg = createFFmpeg({ log: false, corePath: "assets/ffmpeg/ffmpeg-core.js" });
+window.ffmpeg = new FFmpeg();
 
 // ===========================================================================
 // MAIN TRACK DEPLOYMENT & EXTRACTION
@@ -31,7 +31,7 @@ export async function deploySubs(files, thumbnail) {
   thumbnail.dataset.captionState = "filled";
 }
 
-export async function deployTracks(file, thumbnail, autocancel = !tmg.utils.isDef(SharedArrayBuffer) || tmg.utils.IS_MOBILE, item = thumbnail.getPlItem()) {
+export async function deployTracks(file, thumbnail, autocancel = tmg.utils.IS_MOBILE, item = thumbnail.getPlItem()) {
   const id = (thumbnail.dataset.trackId = thumbnail.dataset.trackId ?? item.media.settings.metadata.id + "_sub");
   thumbnail.setAttribute("data-caption-state", item?.media.intent.tracks[0] ? "loading" : "waiting");
   // 1. THE VAULT CHECK (Instant IDB Access)
@@ -84,16 +84,20 @@ export async function deployTracks(file, thumbnail, autocancel = !tmg.utils.isDe
 }
 
 export async function extractTracks(file, id, onProgress) {
-  const metaName = `meta${id}.txt`,
-    inputName = `video${id}.${tmg.utils.getExtension(file.name || file) || "mp4"}`;
+  const isBlob = file instanceof Blob,
+    inputName = `video${id}.${tmg.utils.getExtension(file.name || file) || "mp4"}`,
+    workDir = `/work_${id}`,
+    inputPath = isBlob ? `${workDir}/${file instanceof File ? file.name : inputName}` : inputName,
+    metaName = `meta${id}.txt`;
+  let mounted = false,
+    logData = "";
+  const onLog = ({ message }) => (logData += message + "\n");
   try {
-    !ffmpeg.isLoaded() && (await ffmpeg.load());
+    !ffmpeg.loaded && (await ffmpeg.load({ coreURL: new URL("assets/ffmpeg/ffmpeg-core.js", document.baseURI).href, wasmURL: new URL("assets/ffmpeg/ffmpeg-core.wasm", document.baseURI).href }));
     console.log(`🎥 TVP processing file with FFmpeg: '${file.name || file}'`);
-    ffmpeg.FS("writeFile", inputName, await fetchFile(file));
-    let logData = "";
-    ffmpeg.setLogger(({ message }) => (logData += message + "\n"));
-    await ffmpeg.run("-i", inputName, "-f", "ffmetadata", metaName).catch(() => {});
-    ffmpeg.setLogger(() => {});
+    if (isBlob) (await ffmpeg.createDir(workDir).catch(() => {}), (mounted = await ffmpeg.mount("WORKERFS", file instanceof File ? { files: [file] } : { blobs: [{ name: inputName, data: file }] }, workDir)));
+    else await ffmpeg.writeFile(inputPath, new Uint8Array(await (await fetch(file)).arrayBuffer()));
+    (ffmpeg.on("log", onLog), await ffmpeg.exec(["-i", inputPath, "-f", "ffmetadata", metaName]).catch(() => {}), ffmpeg.off("log", onLog));
     let match,
       idx = 0;
     const sstreams = [],
@@ -102,29 +106,30 @@ export async function extractTracks(file, id, onProgress) {
     sstreams.sort((a, b) => (a.lang === primaryLang ? -1 : b.lang === primaryLang ? 1 : a.index - b.index));
     console.log(`🛠 Extracting ${sstreams.length} streams dynamically...`);
     try {
-      const chapStr = metadataToVTT(new TextDecoder().decode(ffmpeg.FS("readFile", metaName)));
-      chapStr && (await onProgress({ type: "chapter", data: chapStr }), console.log("✅ Chapter metadata deployed."));
-      ffmpeg.FS("unlink", metaName);
+      const dur = logData.match(/Duration:\s*(\d+):(\d+):([\d.]+)/),
+        chapStr = metadataToVTT(new TextDecoder().decode(await ffmpeg.readFile(metaName)), dur ? +dur[1] * 3600 + +dur[2] * 60 + +dur[3] : Infinity);
+      (chapStr && (await onProgress({ type: "chapter", data: chapStr }), console.log("✅ Chapter metadata deployed.")), await ffmpeg.deleteFile(metaName));
     } catch {
       console.log("⚠️ No embedded metadata found.");
     }
-    for (const target of sstreams) {
-      const subName = `cue${id}_${target.index}.vtt`;
-      try {
-        await ffmpeg.run("-i", inputName, "-map", `0:s:${target.index}`, "-f", "webvtt", subName);
-        await onProgress({ type: "subtitle", data: { buffer: ffmpeg.FS("readFile", subName), lang: target.lang } });
-        ffmpeg.FS("unlink", subName);
-      } catch {
-        console.log(`⚠️ No embedded stream ${target.index} found.`);
+    if (sstreams.length) {
+      const code = await ffmpeg.exec(["-i", inputPath, ...sstreams.flatMap((t) => ["-map", `0:s:${t.index}`, "-f", "webvtt", `cue${id}_${t.index}.vtt`])]).catch(() => 1);
+      for (const target of sstreams) {
+        const subName = `cue${id}_${target.index}.vtt`;
+        try {
+          if (code !== 0 && sstreams.length > 1) await ffmpeg.exec(["-i", inputPath, "-map", `0:s:${target.index}`, "-f", "webvtt", subName]);
+          (await onProgress({ type: "subtitle", data: { buffer: await ffmpeg.readFile(subName), lang: target.lang } }), await ffmpeg.deleteFile(subName));
+        } catch {
+          console.log(`⚠️ No embedded stream ${target.index} found.`);
+        }
       }
     }
     return { success: true };
   } catch (err) {
     return (console.error("❌ TVP tracks extraction failed:", err), { success: false, error: err.toString() });
   } finally {
-    try {
-      ffmpeg.FS("unlink", inputName);
-    } catch {}
+    ffmpeg.off("log", onLog);
+    mounted ? (await ffmpeg.unmount(workDir).catch(() => {}), await ffmpeg.deleteDir(workDir).catch(() => {})) : await ffmpeg.deleteFile(inputPath).catch(() => {});
   }
 }
 
@@ -137,7 +142,7 @@ export const primaryLang = "eng",
   langMap = new Map();
 for (let i = 0; i < 26; i++) for (let j = 0, c, n; j < 26; j++) ((c = String.fromCharCode(97 + i, 97 + j)), (n = langNames.of(c)) !== c && (langMap.set(c, c), langMap.set(n.toLowerCase(), c)));
 
-export function metadataToVTT(metaText) {
+export function metadataToVTT(metaText, maxDur = Infinity) {
   const blocks = metaText.split("[CHAPTER]");
   if (blocks.length <= 1) return null;
   const formatTime = (seconds) => {
@@ -153,11 +158,13 @@ export function metadataToVTT(metaText) {
       endMch = block.match(/END=(\d+)/),
       titleMch = block.match(/title=(.+)/i);
     if (tbMch && startMch && endMch) {
-      const tb = parseInt(tbMch[1], 10) / parseInt(tbMch[2], 10);
-      chapters.push({ start: parseInt(startMch[1], 10) * tb, end: parseInt(endMch[1], 10) * tb, title: titleMch ? titleMch[1].trim() : `Chapter ${i}` });
+      const tb = parseInt(tbMch[1], 10) / parseInt(tbMch[2], 10),
+        start = parseInt(startMch[1], 10) * tb,
+        end = Math.min(parseInt(endMch[1], 10) * tb, maxDur);
+      if (start < maxDur) chapters.push({ start, end, title: titleMch ? titleMch[1].trim() : `Chapter ${i}` });
     }
   }
-  return !chapters.length ? null : (chapters.forEach((ch) => (vtt += `${formatTime(ch.start)} --> ${formatTime(ch.end)}\n${ch.title}\n\n`)), vtt);
+  return chapters.length < 2 ? null : (chapters.forEach((ch) => (vtt += `${formatTime(ch.start)} --> ${formatTime(ch.end)}\n${ch.title}\n\n`)), vtt);
 }
 
 export function getSubMeta(data, name = "English") {

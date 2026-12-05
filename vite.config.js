@@ -8,6 +8,9 @@ export default defineConfig(({ mode }) => {
     base: "./",
     envPrefix: ["VITE_", "GEMINI_"],
     publicDir: "public",
+    optimizeDeps: {
+      exclude: ["@ffmpeg/ffmpeg"],
+    },
     plugins: [
       {
         name: "dev-api-handler",
@@ -35,12 +38,6 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    server: {
-      headers: {
-        "Cross-Origin-Opener-Policy": "same-origin",
-        "Cross-Origin-Embedder-Policy": "credentialless",
-      },
-    },
     build: {
       outDir: "dist",
       emptyOutDir: true,
