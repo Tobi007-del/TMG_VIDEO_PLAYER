@@ -15,7 +15,7 @@ export default async function handler(req) {
       geo = { country: data.country_name, city: data.city, region: data.region };
     } catch {}
 
-  const payload = { visitor_id: body.visitorId, is_new: body.isNew, visit_count: body.visitCount ?? 1, ip, country: geo.country, city: geo.city, region: geo.region, platform: body.platform, screen_size: body.screenW && body.screenH ? `${body.screenW} x ${body.screenH}` : undefined, touch_screen: !!body.touchScreen, timezone: body.timezone, last_visited: body.lastVisited, user_agent: req.headers.get("user-agent") || undefined };
+  const payload = { visitor_id: body.visitorId, is_new: body.isNew, visit_count: body.visitCount ?? 1, ip, country: geo.country, city: geo.city, region: geo.region, platform: body.platform, screen_size: body.screenW && body.screenH ? `${body.screenW} x ${body.screenH}` : undefined, touch_screen: !!body.touchScreen, timezone: body.timezone, last_visited: body.lastVisited, user_agent: req.headers.get("user-agent") || undefined, mode: body.mode, referrer: body.referrer, host: body.host, language: body.language, can_session: body.canSession, updated_at: new Date().toISOString() };
   console.log(`[VISITOR] ${body.isNew ? "✨ New" : "🔄 Returning"} #${payload.visit_count} | IP (${ip}) | ${payload.city ?? "Unknown City"}, ${payload.country ?? "Unknown Country"}`);
 
   try {

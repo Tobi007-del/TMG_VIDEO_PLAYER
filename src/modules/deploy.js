@@ -4,6 +4,7 @@ import { FFmpeg } from "@ffmpeg/ffmpeg";
 import { queue } from "./consts";
 
 window.ffmpeg = new FFmpeg();
+export const loadFFmpeg = () => !ffmpeg.loaded && ffmpeg.load({ coreURL: new URL("assets/ffmpeg/ffmpeg-core.js", document.baseURI).href, wasmURL: new URL("assets/ffmpeg/ffmpeg-core.wasm", document.baseURI).href });
 
 // ===========================================================================
 // MAIN TRACK DEPLOYMENT & EXTRACTION
@@ -93,7 +94,7 @@ export async function extractTracks(file, id, onProgress) {
     logData = "";
   const onLog = ({ message }) => (logData += message + "\n");
   try {
-    !ffmpeg.loaded && (await ffmpeg.load({ coreURL: new URL("assets/ffmpeg/ffmpeg-core.js", document.baseURI).href, wasmURL: new URL("assets/ffmpeg/ffmpeg-core.wasm", document.baseURI).href }));
+    await loadFFmpeg();
     console.log(`🎥 TVP processing file with FFmpeg: '${file.name || file}'`);
     if (isBlob) (await ffmpeg.createDir(workDir).catch(() => {}), (mounted = await ffmpeg.mount("WORKERFS", file instanceof File ? { files: [file] } : { blobs: [{ name: inputName, data: file }] }, workDir)));
     else await ffmpeg.writeFile(inputPath, new Uint8Array(await (await fetch(file)).arrayBuffer()));

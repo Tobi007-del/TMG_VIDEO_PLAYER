@@ -7,6 +7,7 @@ import "./modules/storage";
 import { getPickedHandles, getDroppedHandles, getDroppedFiles, getHandlesFiles } from "./modules/handles";
 import { initUI, defaultUI } from "./modules/display";
 import { handleFiles, restoreSession, clearSettings, clearFiles } from "./modules/content";
+import { loadFFmpeg } from "./modules/deploy";
 
 inject({ mode: import.meta.env.PROD ? "production" : "development" }), injectSpeedInsights();
 t007.TOAST_DEFAULT_OPTIONS.closeButton = false;
@@ -19,7 +20,7 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
   VI.isNew = VI.isNew == null ? true : false;
   VI.visitCount += 1;
   VI.lastVisited = VI.lastVisit ? tmg.utils.formatUITime(new Date(VI.lastVisit).getTime() - Date.now(), "date", false) : "Just now";
-  const payload = { ...VI, screenW: screen.width, screenH: screen.height, platform: navigator.platform, touchScreen: navigator.maxTouchPoints > 0, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  const payload = { ...VI, screenW: screen.width, screenH: screen.height, platform: navigator.platform, touchScreen: navigator.maxTouchPoints > 0, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: !/^http?:$/.test(location.protocol) ? "app" : installed ? "pwa" : "web", referrer: document.referrer || undefined, host: location.host || undefined, language: navigator.language || undefined, canSession };
   try {
     const res = await fetch("../api/log-ip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
       data = await res.json();
@@ -65,7 +66,7 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
   window.sessionTInt = setInterval(() => stoast.update("session", { render: `You have a session from ${tmg.utils.formatUITime(session.lastUpdated - Date.now(), "date", false)}` }), 60000);
 })();
 
-!tmg.utils.IS_MOBILE && setTimeout(() => ffmpeg.load());
+!tmg.utils.IS_MOBILE && setTimeout(loadFFmpeg);
 
 // Window Events & Shell Actions
 window.addEventListener(
