@@ -149,7 +149,7 @@ export async function handleFiles(files, restored = null, handles = null, subFil
                 (idx !== -1 && thumbnails.splice(idx, 1), !MC.config.playlist.content.some((item) => item.media.settings.metadata.id === id) && li.cleanUpDB?.(true));
               },
             }))(value);
-          });
+          }, { dedupe: true });
         };
         video.addEventListener(
           "tmginit",
