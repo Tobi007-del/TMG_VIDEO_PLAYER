@@ -122,34 +122,38 @@ export async function handleFiles(files, restored = null, handles = null, subFil
       }
       if (!MC) {
         const setUpList = (renderList) => {
-          MC.config.on("playlist.content", ({ currentTarget: { value } }) => {
-            if (!value || !document.getElementById("media-list")) return;
-            for (let i = (nums.time = 0); i < value.length; i++) (value[i].media.settings.metadata.id || setPath(value[i], "media.settings.metadata.id", tmg.utils.uid()), (nums.time += tmg.utils.safeNum(value[i].media.status.duration)));
-            (renderList ??= tmg.utils.createListRenderer({
-              container: list,
-              getKey: (item) => item.media.settings.metadata.id,
-              createNode: (item) => {
-                let li = item._renderedLi;
-                if (li) return (silence(() => delete item._renderedLi), li);
-                const stashed = deletedHandles.get(item.media.settings.metadata.id);
-                if (stashed) (stashed.handle && (sessionHandles.push(stashed.handle), Memory.saveHandles()), stashed.file && (nums.files++, (nums.bytes += stashed.file.size)), deletedHandles.delete(item.media.settings.metadata.id));
-                const { li: resLi, thumbnail } = buildListItem(stashed?.file || null, item);
-                return (stashed?.file && readyNail(thumbnail, item), deployTracks(stashed?.file || item.media.intent.src, (thumbnails.push(thumbnail), thumbnail), undefined, item), resLi);
-              },
-              updateNode: (li, item, index) => {
-                li.classList.toggle("playing", MC.config.light.disabled && index === MC.media.state.currentItem);
-                li.querySelector("video").poster = item.media.intent.poster;
-                li.querySelector(".file-name span:last-child").innerHTML = item.media.settings.metadata.title || "<i>Unknown</i>";
-                if (item.media.status.duration) li.querySelector(".file-duration span:last-child").textContent = item.media.status.isLive ? "LIVE" : tmg.utils.formatMediaTime({ time: item.media.status.duration });
-              },
-              initNode: (li, register) => li.querySelector("video")?.mediaId && register(li.querySelector("video").mediaId),
-              destroyNode: (li) => {
-                const id = li.querySelector("video")?.mediaId,
-                  idx = thumbnails.findIndex((t) => t?.mediaId === id);
-                (idx !== -1 && thumbnails.splice(idx, 1), !MC.config.playlist.content.some((item) => item.media.settings.metadata.id === id) && li.cleanUpDB?.(true));
-              },
-            }))(value);
-          }, { dedupe: true });
+          MC.config.on(
+            "playlist.content",
+            ({ currentTarget: { value } }) => {
+              if (!value || !document.getElementById("media-list")) return;
+              for (let i = (nums.time = 0); i < value.length; i++) (value[i].media.settings.metadata.id || setPath(value[i], "media.settings.metadata.id", tmg.utils.uid()), (nums.time += tmg.utils.safeNum(value[i].media.status.duration)));
+              (renderList ??= tmg.utils.createListRenderer({
+                container: list,
+                getKey: (item) => item.media.settings.metadata.id,
+                createNode: (item) => {
+                  let li = item._renderedLi;
+                  if (li) return (silence(() => delete item._renderedLi), li);
+                  const stashed = deletedHandles.get(item.media.settings.metadata.id);
+                  if (stashed) (stashed.handle && (sessionHandles.push(stashed.handle), Memory.saveHandles()), stashed.file && (nums.files++, (nums.bytes += stashed.file.size)), deletedHandles.delete(item.media.settings.metadata.id));
+                  const { li: resLi, thumbnail } = buildListItem(stashed?.file || null, item);
+                  return (stashed?.file && readyNail(thumbnail, item), deployTracks(stashed?.file || item.media.intent.src, (thumbnails.push(thumbnail), thumbnail), undefined, item), resLi);
+                },
+                updateNode: (li, item, index) => {
+                  li.classList.toggle("playing", MC.config.light.disabled && index === MC.media.state.currentItem);
+                  li.querySelector("video").poster = item.media.intent.poster;
+                  li.querySelector(".file-name span:last-child").innerHTML = item.media.settings.metadata.title || "<i>Unknown</i>";
+                  if (item.media.status.duration) li.querySelector(".file-duration span:last-child").textContent = item.media.status.isLive ? "LIVE" : tmg.utils.formatMediaTime({ time: item.media.status.duration });
+                },
+                initNode: (li, register) => li.querySelector("video")?.mediaId && register(li.querySelector("video").mediaId),
+                destroyNode: (li) => {
+                  const id = li.querySelector("video")?.mediaId,
+                    idx = thumbnails.findIndex((t) => t?.mediaId === id);
+                  (idx !== -1 && thumbnails.splice(idx, 1), !MC.config.playlist.content.some((item) => item.media.settings.metadata.id === id) && li.cleanUpDB?.(true));
+                },
+              }))(value);
+            },
+            { dedupe: true }
+          );
         };
         video.addEventListener(
           "tmginit",
@@ -162,7 +166,7 @@ export async function handleFiles(files, restored = null, handles = null, subFil
           },
           { once: true }
         );
-        const newMP = new tmg.Player({ ...defaults, light: restored?.config.light ?? { disabled: false }, "playlist.content": content, "media.intent.src": restored ? content.find((item) => item.media.settings.metadata.id === restored.media.settings.metadata.id)?.media.intent.src : undefined, "media.intent.paused": restored?.media.state.paused ?? true });
+        const newMP = new tmg.Player({ ...defaults, "light.disabled": restored?.config.light.disabled ?? false, "playlist.content": content, "media.intent.src": restored ? content.find((item) => item.media.settings.metadata.id === restored.media.settings.metadata.id)?.media.intent.src : undefined, "media.intent.paused": restored?.media.state.paused ?? true });
         (window.MP = newMP).attach(video);
       } else MC.config.playlist.content = [...(MC.config.playlist.content || []), ...content];
     };

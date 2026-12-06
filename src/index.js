@@ -20,7 +20,7 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
   VI.isNew = VI.isNew == null ? true : false;
   VI.visitCount += 1;
   VI.lastVisited = VI.lastVisit ? tmg.utils.formatUITime(new Date(VI.lastVisit).getTime() - Date.now(), "date", false) : "Just now";
-  const payload = { ...VI, screenW: screen.width, screenH: screen.height, platform: navigator.platform, touchScreen: navigator.maxTouchPoints > 0, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: !/^http?:$/.test(location.protocol) ? "app" : installed ? "pwa" : "web", referrer: document.referrer || undefined, host: location.host || undefined, language: navigator.language || undefined, canSession };
+  const payload = { ...VI, screenW: screen.width, screenH: screen.height, platform: navigator.platform, touchScreen: navigator.maxTouchPoints > 0, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: !/^https?:$/.test(location.protocol) ? "app" : installed ? "pwa" : "web", referrer: document.referrer || undefined, host: location.host || undefined, language: navigator.language || undefined, canSession };
   try {
     const res = await fetch("../api/log-ip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
       data = await res.json();
@@ -51,7 +51,7 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
   const { usage, quota } = await navigator.storage.estimate(),
     percent = (usage / quota) * 100;
   console.log(` 📦 TVP Storage: ${tmg.utils.formatSize(usage)} used of ${tmg.utils.formatSize(quota)} (${percent.toFixed(2)}%)`);
-  if (usage / quota > 80) toast.warn(`Storage is ${percent.toFixed(2)}% full, sessions may be forgotten`);
+  if (percent > 80) toast.warn(`Storage is ${percent.toFixed(2)}% full, sessions may be forgotten`);
 })();
 
 (async function requestPersist() {
