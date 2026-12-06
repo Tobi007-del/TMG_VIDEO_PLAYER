@@ -97,8 +97,8 @@
   </head>
   <body class="light">
     <div class="content-container">
-      <div id="content-wrapper">
-        <div id="content-header">
+      <main id="content-wrapper">
+        <header id="content-header">
           <h1>
             <span class="magic">
               <span class="magic-star">
@@ -125,7 +125,7 @@
             </span>
           </h1>
           <p class="browser-sub-header">Pick <span id="videos-header-text">videos</span> <span id="or-header-text">or</span> <span id="folders-header-text">folders</span> to play <span id="browser-header-tip">directly in your browser</span><span id="app-header-tip">instantly</span> with no hassle</p>
-        </div>
+        </header>
         <div id="video-player-container">
           <video id="video" class="stall"></video>
           <!-- tmg--light--disabled="true" tmg--settings--overlay--behavior="persistent" -->
@@ -195,16 +195,16 @@
             </div>
           </div>
         </div>
-      </div>
-      <div class="attribution">
+      </main>
+      <footer class="attribution">
         <a id="product-hunter" href="https://www.producthunt.com/products/tvp?embed=true&amp;utm_source=badge-featured&amp;utm_medium=badge&amp;utm_campaign=badge-tvp" target="_blank" rel="noopener noreferrer"><img alt="TVP - Play videos from your local device in your web browser | Product Hunt" width="250" height="54" src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1229405&amp;theme=light&amp;t=1787471906184" /></a>
         <details>
           <summary>Coded by <a href="https://github.com/Tobi007-del" target="_blank" rel="noopener noreferrer">Tobi007</a>.</summary>
           <p>The main idea here is for you to test out the custom controls of the video player while enjoying a movie or two. This is actually just an early prototype but the video controls here has been in development for a while but needs some field testing so do well to give feedback, report bugs, request features or just criticize by sending me a mail.</p>
         </details>
-      </div>
+      </footer>
     </div>
-    <p class="offline-notice">You're offline</p>
+    <p class="offline-notice" role="status">You're offline</p>
     <script>
       // Conditional UI rendering before other scripts to avoid flashes for that magic feel :), using window so scripts don't have to duplicate logic btw
       document.body.classList.toggle("no-folders-pick", !("webkitdirectory" in HTMLInputElement.prototype)); // (dir picker is a false facade on mobile for now & IDB's active here, we can't mix "stored" and "unstored" data) - not anymore

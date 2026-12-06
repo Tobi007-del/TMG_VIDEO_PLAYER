@@ -22,10 +22,10 @@
   --tvp-brand-stops: rgb(from var(--tvp-brand-color) r g b / 0.6), rgb(from var(--tvp-brand-accent-color) r g b / 0.6), rgb(from var(--tvp-brand-light-color) r g b / 0.6);
   --tvp-theme-color: #ffffff;
   --tvp-theme-light-color: rgb(from var(--tvp-theme-color) calc(r - 40) calc(g - 40) calc(b - 40));
-  --tvp-theme-accent-color: rgb(from var(--tvp-theme-color) calc(r - 130) calc(g - 130) calc(b - 130));
-  --tvp-theme-accent-2-color: rgb(from var(--tvp-theme-color) calc(r - 100) calc(g - 100) calc(b - 100));
   --tvp-theme-inverse-color: black;
   --tvp-theme-dark-color: rgb(from var(--tvp-theme-inverse-color) calc(r + 11) calc(g + 16) calc(b + 18));
+  --tvp-theme-grey-color: rgb(from var(--tvp-theme-color) calc(r - 130) calc(g - 130) calc(b - 130));
+  --tvp-theme-grey-2-color: rgb(from var(--tvp-theme-color) calc(r - 100) calc(g - 100) calc(b - 100));
   --tvp-theme-shadow-color: rgb(from var(--tvp-theme-dark-color) r g b / 0.75);
   --tvp-theme-shadow-2-color: rgb(from var(--tvp-theme-inverse-color) calc(r + 92) calc(g + 128) calc(b + 247) / 0.1);
   --tvp-danger-color: #f73839cc;
@@ -39,6 +39,9 @@
   --t007-toast-color: var(--tvp-theme-light-color);
   --t007-toast-progress-background: var(--tvp-brand-color);
   --t007-toast-box-shadow: 1px 1px 2px rgb(from var(--tvp-brand-accent-color) r g b / 0.06), 2px 2px 4px rgb(from var(--tvp-brand-accent-color) r g b / 0.06);
+  --t007-toast-action-button-color: var(--tvp-theme-inverse-color);
+  --t007-toast-action-button-background: var(--tvp-theme-color);
+  --t007-toast-action-button-active-background: var(--tvp-theme-light-color);
 }
 .t007-toast[data-tag="tvp-restore"] .t007-toast-icon:where(:not(.t007-toast-loader)) {
   animation: none;
@@ -47,7 +50,7 @@
   --t007-dialog-border: 0.8px solid rgb(from var(--tvp-theme-color) r g b / 0.25);
   --t007-dialog-background: rgb(from var(--tvp-theme-inverse-color) calc(r + 20) calc(g + 20) calc(b + 20));
   --t007-dialog-box-shadow: 2px 2px 6px rgb(from var(--tvp-theme-inverse-color) r g b / 0.5), -2px -2px 6px rgb(from var(--tvp-theme-inverse-color) r g b / 0.5);
-  --t007-dialog-message-color: var(--tvp-theme-color);
+  --t007-dialog-message-color: var(--tvp-theme-light-color);
   --t007-dialog-confirm-button-color: var(--tvp-theme-dark-color);
   --t007-dialog-cancel-button-color: var(--tvp-brand-accent-color);
 }
@@ -69,7 +72,7 @@ body .tmg-media-container {
   scrollbar-color: var(--tvp-brand-light-color) rgb(20, 20, 20);
 }
 *:focus-visible {
-  outline: 0.15rem dashed hsl(from var(--tvp-brand-color) calc(h - 25) s calc(l + 12.5));
+  outline: 0.15rem solid hsl(from var(--tvp-brand-color) calc(h - 25) s calc(l + 12.5));
   outline-offset: 0.1rem;
   transition: none !important;
 }
@@ -166,11 +169,8 @@ body.offline .offline-notice {
   max-width: 600px;
   text-align: center;
 }
-#content-header > h1 {
-  color: var(--tvp-theme-color);
-}
 #content-header > p {
-  color: var(--tvp-theme-accent-color);
+  color: var(--tvp-theme-grey-color);
   font-weight: bold;
 }
 #app-header-tip {
@@ -206,42 +206,59 @@ body.offline .offline-notice {
 }
 
 /* ==== BUTTONS ==== */
-:where(#install, #clear-files-button, #clear-settings-button, body > .t007-toast-container .t007-toast-action-button, .t007-dialog button) {
-  padding: 8px 10px;
-}
-:is(#install, #clear-files-button, #clear-settings-button, body > .t007-toast-container .t007-toast-action-button, .t007-dialog button) {
+:is(#install, #clear-files-button, #clear-settings-button, .t007-dialog button) {
   border-radius: 8px;
   font-size: 13px;
   font-weight: 550;
+  border: 1px solid rgb(from var(--tvp-theme-color) r g b / 0.18);
   box-shadow:
-    rgb(from var(--tvp-theme-light-color) r g b / 0.4) 0 -1px 0 1px inset,
-    rgb(from var(--tvp-theme-color) r g b / 0.5) 0 1px 2px 0; /* 🧪 subtle lift */
+    inset 0 1px 0 rgb(from var(--tvp-theme-color) r g b / 0.35),
+    inset 0 -1px 0 rgb(from var(--tvp-theme-inverse-color) r g b / 0.25),
+    0 2px 6px rgb(from var(--tvp-theme-inverse-color) r g b / 0.35);
   transition:
     box-shadow 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease,
+    color 150ms ease,
     translate 100ms ease;
-}
-:is(#install, #clear-files-button, #clear-settings-button, body > .t007-toast-container .t007-toast-action-button) {
-  color: var(--tvp-theme-dark-color);
-  background: var(--tvp-brand-accent-color);
-}
-:is(#install, #clear-files-button, #clear-settings-button, body > .t007-toast-container .t007-toast-action-button, .t007-dialog button):is(:hover, :focus-visible) {
-  box-shadow:
-    rgb(from var(--tvp-theme-color) r g b / 0.7) 0 -1px 0 1px inset,
-    rgb(from var(--tvp-theme-light-color) r g b / 0.8) 0 1px 2px 0; /* 🧪 subtle lift */
-}
-:is(#install, #clear-files-button, #clear-settings-button, body > .t007-toast-container .t007-toast-action-button, .t007-dialog button):active {
-  translate: 0 1px;
-  box-shadow:
-    rgb(from var(--tvp-theme-inverse-color) r g b / 0.35) 0 1px 2px 0 inset,
-    rgb(from var(--tvp-theme-light-color) r g b / 0.25) 0 -1px 0 0 inset;
 }
 :is(#install, #clear-files-button, #clear-settings-button) {
   justify-self: center;
+  padding: 9px 12px;
   margin-bottom: 20px;
+}
+:is(#clear-files-button, #clear-settings-button) {
+  color: var(--tvp-theme-light-color);
+  background-color: rgb(from var(--tvp-theme-dark-color) r g b / 0.65);
+  backdrop-filter: blur(5px);
 }
 #install {
   display: none;
   margin: 5px 0;
+  color: var(--tvp-theme-dark-color);
+  background: linear-gradient(to bottom, hsl(from var(--tvp-brand-accent-color) h s calc(l + 6)), var(--tvp-brand-accent-color));
+  box-shadow:
+    inset 0 1px 0 rgb(from var(--tvp-theme-color) r g b / 0.4),
+    inset 0 -1px 0 rgb(from var(--tvp-theme-inverse-color) r g b / 0.25),
+    0 2px 10px rgb(from var(--tvp-brand-accent-color) r g b / 0.35);
+}
+:is(#clear-files-button, #clear-settings-button):is(:hover, :focus-visible) {
+  color: var(--tvp-theme-color);
+  background-color: rgb(from var(--tvp-theme-dark-color) r g b / 0.85);
+  border-color: rgb(from var(--tvp-theme-color) r g b / 0.35);
+}
+#install:is(:hover, :focus-visible) {
+  background: linear-gradient(to bottom, hsl(from var(--tvp-brand-accent-color) h s calc(l + 10)), hsl(from var(--tvp-brand-accent-color) h s calc(l + 3)));
+  box-shadow:
+    inset 0 1px 0 rgb(from var(--tvp-theme-color) r g b / 0.55),
+    inset 0 -1px 0 rgb(from var(--tvp-theme-inverse-color) r g b / 0.25),
+    0 4px 14px rgb(from var(--tvp-brand-accent-color) r g b / 0.5);
+}
+:is(#install, #clear-files-button, #clear-settings-button, .t007-dialog button):active {
+  translate: 0 1px;
+  box-shadow:
+    inset 0 1px 2px rgb(from var(--tvp-theme-inverse-color) r g b / 0.4),
+    inset 0 -1px 0 rgb(from var(--tvp-theme-color) r g b / 0.15);
 }
 
 /* ==== PLAYER & LOADER ==== */
@@ -287,8 +304,7 @@ body:not(:has(#video.stall)) #clear-settings-button,
   width: var(--loader-size);
   border-radius: 50%;
   border: var(--loader-width) solid;
-  border-color: var(--tvp-brand-color) var(--tvp-theme-accent-2-color) var(--tvp-brand-color) var(--tvp-brand-color);
-  rotate: 0;
+  border-color: var(--tvp-brand-color) var(--tvp-theme-grey-2-color) var(--tvp-brand-color) var(--tvp-brand-color);
   animation: spin 600ms linear infinite;
 }
 
@@ -300,7 +316,7 @@ body:not(:has(#video.stall)) #clear-settings-button,
   height: fit-content;
   width: 100%;
   padding: 10px;
-  border: 1.35px solid rgb(from var(--tvp-theme-accent-color) r g b / 0.6);
+  border: 1.35px solid rgb(from var(--tvp-theme-grey-color) r g b / 0.6);
   box-shadow: 1px 1px 2px rgb(from var(--tvp-brand-accent-color) r g b / 0.4);
   transition: all 250ms ease;
 }
@@ -322,7 +338,7 @@ body:not(:has(#video.stall)) #clear-settings-button,
   gap: 10px;
 }
 #file-picker > form > div > span > :is(label:not(.drop-box), output) {
-  color: rgb(from var(--tvp-theme-color) r g b / 0.85);
+  color: rgb(from var(--tvp-theme-color) r g b / 0.75);
 }
 #file-picker > form > div > span > output {
   text-align: end;
@@ -345,11 +361,10 @@ body:not(:has(#video.stall)) #clear-settings-button,
   min-width: max-content;
   height: 110px;
   position: relative;
-  inset: 0;
   margin: auto;
   padding: 10px;
   color: rgb(from var(--tvp-theme-inverse-color) r g b / 0.75);
-  border: 1.35px solid rgb(from var(--tvp-theme-accent-color) r g b / 0.6);
+  border: 1.35px solid rgb(from var(--tvp-theme-grey-color) r g b / 0.6);
   font-size: 16.5px;
   font-weight: bolder;
   cursor: pointer;
@@ -425,7 +440,7 @@ body.light #files-ui-container :is(button, p) {
 
 #file-list-wrapper {
   width: 100%;
-  color: rgb(from var(--tvp-theme-color) r g b / 0.7);
+  color: rgb(from var(--tvp-theme-color) r g b / 0.75);
   padding: 0 1px 10px;
 }
 #file-list-wrapper h2 {
@@ -433,7 +448,7 @@ body.light #files-ui-container :is(button, p) {
 }
 #no-files-text {
   margin-block: max(30px, 8.5dvh);
-  color: var(--tvp-theme-accent-color);
+  color: var(--tvp-theme-grey-color);
   text-align: center;
 }
 #file-list {
@@ -449,7 +464,7 @@ body.light #files-ui-container :is(button, p) {
   background-color: rgb(from var(--tvp-theme-color) r g b / 0.005);
 }
 :is(.content-line, .drag-placeholder):not(:last-child) {
-  border-bottom: 1px solid var(--tvp-theme-accent-color);
+  border-bottom: 1px solid var(--tvp-theme-grey-color);
 }
 .content-line {
   height: fit-content;
@@ -464,7 +479,7 @@ body.light #files-ui-container :is(button, p) {
 .content-line.dragging {
   position: absolute !important;
   z-index: 999 !important;
-  border-block: 1px solid var(--tvp-theme-accent-color);
+  border-block: 1px solid var(--tvp-theme-grey-color);
   backdrop-filter: blur(1px);
 }
 .content-line.playing,
@@ -518,7 +533,7 @@ body.light #files-ui-container :is(button, p) {
   overflow: hidden;
 }
 .content-line p span:first-child {
-  color: var(--tvp-theme-accent-2-color);
+  color: var(--tvp-theme-grey-2-color);
 }
 :is(.file-size, .file-duration) {
   word-break: keep-all;
@@ -555,7 +570,6 @@ body.light #files-ui-container :is(button, p) {
   height: 25px;
   padding-inline: 5px;
   border-radius: 50%;
-  color: var(--tvp-theme-color);
   background-color: rgb(from var(--tvp-theme-inverse-color) r g b / 0.4);
   transition: transform 250ms ease;
 }
@@ -577,9 +591,6 @@ body.light #files-ui-container :is(button, p) {
 .playing-icon rect {
   fill: var(--tvp-theme-color);
   animation: pulse 1s infinite ease-in-out;
-}
-.playing-icon rect:nth-child(1) {
-  animation-delay: 0s;
 }
 .playing-icon rect:nth-child(2) {
   animation-delay: 0.2s;
@@ -618,7 +629,7 @@ body:not(:has(.tmg-media-paused)) .magic-text {
   display: block;
 }
 .content-line:has([data-caption-state="waiting"]) .captions-btn::before {
-  border-color: var(--tvp-theme-accent-2-color) var(--tvp-theme-color) var(--tvp-theme-accent-2-color) var(--tvp-theme-accent-2-color);
+  border-color: var(--tvp-theme-grey-2-color) var(--tvp-theme-color) var(--tvp-theme-grey-2-color) var(--tvp-theme-grey-2-color);
 }
 .content-line:has([data-caption-state="empty"], [data-caption-state="waiting"], [data-caption-state="filled"]) .captions-btn::after {
   position: absolute;
@@ -641,7 +652,7 @@ body:not(:has(.tmg-media-paused)) .magic-text {
   opacity: 0.15;
 }
 .content-line:has([data-caption-state="empty"]) .captions-btn svg path {
-  fill: var(--tvp-theme-accent-2-color);
+  fill: var(--tvp-theme-grey-2-color);
 }
 
 .delete-btn {
