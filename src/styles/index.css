@@ -230,7 +230,7 @@ body.offline .offline-notice {
 :is(#clear-files-button, #clear-settings-button) {
   color: var(--tvp-theme-light-color);
   background-color: rgb(from var(--tvp-theme-dark-color) r g b / 0.65);
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(6px);
 }
 #install {
   display: none;
