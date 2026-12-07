@@ -6,7 +6,6 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: "./",
-    envPrefix: ["VITE_", "GEMINI_"],
     publicDir: "public",
     optimizeDeps: {
       exclude: ["@ffmpeg/ffmpeg"],
@@ -15,26 +14,29 @@ export default defineConfig(({ mode }) => {
       {
         name: "dev-api-handler",
         configureServer(server) {
-          server.middlewares.use("/api/log-ip", async (req, res) => {
-            if (req.method === "OPTIONS") {
-              res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" });
-              return res.end();
-            }
-            let bodyStr = "";
-            req.on("data", (chunk) => (bodyStr += chunk));
-            req.on("end", async () => {
-              try {
-                const { default: handler } = await import("./api/log-ip.js");
-                const webReq = new Request(`http://localhost:5173${req.url}`, { method: req.method, headers: req.headers, body: req.method !== "GET" && req.method !== "HEAD" ? bodyStr : undefined });
-                const webRes = await handler(webReq);
-                res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
-                res.end(await webRes.text());
-              } catch (err) {
-                res.writeHead(500, { "Content-Type": "application/json" });
-                res.end(JSON.stringify({ error: err.message }));
+          const routes = { "log-ip": () => import("./api/log-ip.js"), ai: () => import("./api/ai.js") };
+          for (const [route, load] of Object.entries(routes))
+            server.middlewares.use(`/api/${route}`, async (req, res) => {
+              if (req.method === "OPTIONS") {
+                res.writeHead(204, { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" });
+                return res.end();
               }
+              let bodyStr = "";
+              req.on("data", (chunk) => (bodyStr += chunk));
+              req.on("end", async () => {
+                try {
+                  const { default: handler } = await load();
+                  const webReq = new Request(`http://localhost:5173/api/${route}${req.url}`, { method: req.method, headers: req.headers, body: req.method !== "GET" && req.method !== "HEAD" ? bodyStr : undefined });
+                  const webRes = await handler(webReq);
+                  res.writeHead(webRes.status, Object.fromEntries(webRes.headers.entries()));
+                  if (webRes.body) for await (const chunk of webRes.body) res.write(chunk);
+                  res.end();
+                } catch (err) {
+                  res.writeHead(500, { "Content-Type": "application/json" });
+                  res.end(JSON.stringify({ error: { message: err.message } }));
+                }
+              });
             });
-          });
         },
       },
     ],
