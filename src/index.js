@@ -9,7 +9,7 @@ import { initUI, defaultUI } from "./modules/display";
 import { handleFiles, restoreSession, clearSettings, clearFiles } from "./modules/content";
 import { loadFFmpeg } from "./modules/deploy";
 
-inject({ mode: import.meta.env.PROD ? "production" : "development" }), injectSpeedInsights();
+(inject({ mode: import.meta.env.PROD ? "production" : "development" }), injectSpeedInsights());
 t007.TOAST_DEFAULT_OPTIONS.closeButton = false;
 
 let installed = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
@@ -17,14 +17,13 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
 
 // Bootstrapping IIFEs
 (async function logVisitor() {
-  VI.isNew = VI.isNew == null ? true : false;
   VI.visitCount += 1;
-  VI.lastVisited = VI.lastVisit ? tmg.utils.formatUITime(new Date(VI.lastVisit).getTime() - Date.now(), "date", false) : "Just now";
+  VI.lastVisited = VI.lastVisit ? tmg.utils.formatUITime(new Date(VI.lastVisit).getTime() - Date.now(), "date", false) : "Never";
   const payload = { ...VI, screenW: screen.width, screenH: screen.height, platform: navigator.platform, touchScreen: navigator.maxTouchPoints > 0, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, mode: !/^https?:$/.test(location.protocol) ? "app" : installed ? "pwa" : "web", referrer: document.referrer || undefined, host: location.host || undefined, language: navigator.language || undefined, canSession };
   try {
     const res = await fetch("../api/log-ip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
       data = await res.json();
-    console.log(`${VI.isNew ? "✨ TVP New" : "🔄 TVP Returning"}: #${VI.visitCount} | IP (${data.ip}) | ${data.geo?.city || "Unknown City"}, ${data.geo?.country || "Unknown Country"}`, { sent: payload, received: data });
+    console.log(`${VI.visitCount === 1 ? "✨ TVP New" : "🔄 TVP Returning"}: #${VI.visitCount} | IP (${data.ip}) | ${data.geo?.city || "Unknown City"}, ${data.geo?.country || "Unknown Country"}`, { sent: payload, received: data });
   } catch (err) {
     console.error("TVP failed logging:", err);
   }
@@ -59,7 +58,7 @@ let installed = matchMedia("(display-mode: standalone)").matches || navigator.st
 })();
 
 (async function displayToasts() {
-  (VI.isNew || !/(second|minute|hour)/.test(VI.lastVisited)) && toast(VI.isNew ? `Welcome! you seem new here, do visit again` : `Welcome back! it's been ${VI.lastVisited.replace(" ago", "")} since your last visit`, { icon: "👋" });
+  (VI.visitCount === 1 || !/(second|minute|hour)/.test(VI.lastVisited)) && toast(VI.visitCount === 1 ? `Welcome! you seem new here, do visit again` : `Welcome back! it's been ${VI.lastVisited.replace(" ago", "")} since your last visit`, { icon: "👋" });
   const session = await sessionPromise;
   if (!session) return;
   stoast(`You have a session from ${tmg.utils.formatUITime(session.lastUpdated - Date.now(), "date", false)}`, { id: "session", icon: "🎞️", actions: { [nums.files ? "Combine" : "Restore"]: () => (clearInterval(sessionTInt), restoreSession(session)), Dismiss: stoast.defaults.onClose } });
@@ -86,7 +85,7 @@ window.addEventListener("appinstalled", () => ((installed = true), (installButto
 
 installButton.addEventListener("click", async () => {
   const res = await installPrompt?.prompt?.();
-  if (res?.outcome === "accepted") (installButton.style.display = "none"), (installPrompt = null);
+  if (res?.outcome === "accepted") ((installButton.style.display = "none"), (installPrompt = null));
 });
 
 document.getElementById("clear-files-button").addEventListener("click", clearFiles);
@@ -134,7 +133,7 @@ function ingest(allFiles, verb, handles) {
   for (const f of allFiles) (f.type || tmg.utils.getMimeTypeFromExtension(f.name)).match(/^(video|audio)\//) ? files.push(f) : /\.(srt|vtt)$/i.test(f.name) && subs.push(f);
   const rej = allFiles.length - files.length - subs.length;
   if (rej > 0) toast.warn(`You ${verb} ${rej} unsupported file${rej == 1 ? "" : "s"}. Only media files are supported`);
-  stoast.dismiss("session"), handleFiles(files, null, handles, subs);
+  (stoast.dismiss("session"), handleFiles(files, null, handles, subs));
 }
 
 import { field } from "@t007/input";
